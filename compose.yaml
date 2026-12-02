@@ -1,0 +1,11 @@
+services:
+  subfinder:
+    image: projectdiscovery/subfinder:v2.17.0
+  httpx:
+    image: projectdiscovery/httpx:v1.12.0
+  nuclei:
+    image: projectdiscovery/nuclei:v3.11.1
+  testssl:
+    image: drwetter/testssl.sh:3.2
+  zap:
+    image: ghcr.io/zaproxy/zaproxy:2.17.1

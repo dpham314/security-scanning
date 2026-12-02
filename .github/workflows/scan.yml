@@ -1,0 +1,71 @@
+name: Endpoint security scan
+
+on:
+  schedule:
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+    inputs:
+      deep:
+        description: "Full 65,535-port nmap scan + expanded Nuclei CVE/panel/low-severity templates (slower, noisier)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: endpoint-scan
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      SCAN_TARGETS: ${{ secrets.SCAN_TARGETS }}
+      SCANNER_TOKEN: ${{ secrets.SCANNER_TOKEN }}
+      DEEP_SCAN: ${{ inputs.deep == true }}
+      OUT_DIR: out
+      REPORTS_REPO: dpham314/security-scanning-reports
+      ISSUE_TITLE: Latest scan status
+      MAX_HOSTS: "0"
+      EXTRA_PORTS: ${{ vars.EXTRA_PORTS || '6697,7547' }}
+    steps:
+      - name: Checkout scanner code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Get cache month
+        id: cache-meta
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Nuclei templates
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/nuclei-templates
+          key: nuclei-templates-${{ steps.cache-meta.outputs.month }}-${{ hashFiles('scripts/scan_hosts.sh', 'compose.yaml') }}
+          restore-keys: |
+            nuclei-templates-${{ steps.cache-meta.outputs.month }}-
+            nuclei-templates-
+
+      - name: Run scans
+        run: bash scripts/scan_hosts.sh
+
+      - name: Summarize reports
+        if: always()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPORTS_REPO: ${{ env.REPORTS_REPO }}
+        run: python3 scripts/summarize.py
+
+      - name: Clone private reports repo (handles empty repos)
+        env:
+          GH_TOKEN: ${{ secrets.REPORTS_PAT }}
+        run: |
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/dpham314/security-scanning-reports.git" reports-repo \
+            || { mkdir -p reports-repo && cd reports-repo && git init -b main && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/dpham314/security-scanning-reports.git"; }
+
+      - name: Publish reports and update summary issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.REPORTS_PAT }}
+        run: bash scripts/publish.sh

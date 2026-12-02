@@ -1,0 +1,26 @@
+services:
+  scanner:
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    working_dir: ${HOST_WORKSPACE:?Set HOST_WORKSPACE=$PWD or use ./run_local.sh}
+    environment:
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-}
+      SCAN_TARGETS: ${SCAN_TARGETS:-}
+      SCANNER_TOKEN: ${SCANNER_TOKEN:-}
+      DEEP_SCAN: ${DEEP_SCAN:-false}
+      OUT_DIR: ${OUT_DIR:-${HOST_WORKSPACE}/out}
+      MAX_HOSTS: ${MAX_HOSTS:-0}
+      EXTRA_PORTS: ${EXTRA_PORTS:-6697,7547}
+      SKIP_NONHTTP: ${SKIP_NONHTTP:-true}
+      SCAN_PUBLIC_ONLY: ${SCAN_PUBLIC_ONLY:-false}
+      NUCLEI_TEMPLATES_DIR: ${NUCLEI_TEMPLATES_DIR:-/tmp/nuclei-templates}
+      RUNNER_TEMP: /tmp
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${HOST_WORKSPACE}:${HOST_WORKSPACE}
+      - ${OUT_DIR:-${HOST_WORKSPACE}/out}:${OUT_DIR:-${HOST_WORKSPACE}/out}
+      - ${NUCLEI_TEMPLATES_DIR:-/tmp/nuclei-templates}:${NUCLEI_TEMPLATES_DIR:-/tmp/nuclei-templates}
