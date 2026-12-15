@@ -2,7 +2,7 @@ services:
   subfinder:
     image: projectdiscovery/subfinder:v2.17.0
   httpx:
-    image: projectdiscovery/httpx:v1.12.0
+    image: projectdiscovery/httpx:v1.13.1
   nuclei:
     image: projectdiscovery/nuclei:v3.11.1
   testssl:
